@@ -151,7 +151,7 @@ function makePreviewArchive(): SecureArchive {
       storyStatus: kind === "narrative" && storyIndex === 1 ? "full" : "outline",
       wordCount: kind === "narrative" && storyIndex === 1 ? 1684 : undefined,
       readingMinutes: kind === "narrative" && storyIndex === 1 ? 9 : undefined,
-      tags: kind === "narrative" && storyIndex === 1 ? ["БЕРЛИН", "СЕМЬЯ", "EXTENDED_CANON"] : undefined,
+      tags: kind === "narrative" && storyIndex === 1 ? ["БЕРЛИН", "СЕМЬЯ", "КАНОН_ПОДТВЕРЖДЁН"] : undefined,
       story: kind === "narrative" && storyIndex === 1
         ? [
             { type: "scene", title: "Безопасный образец главы", meta: "PREVIEW · 05:41" },
