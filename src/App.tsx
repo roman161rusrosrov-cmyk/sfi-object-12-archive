@@ -8,7 +8,7 @@ import {
 } from "react";
 
 type GateState = "idle" | "working" | "error";
-type Scope = "all" | "directive" | "appendix" | `volume-${number}`;
+type Scope = "all" | "record" | `volume-${number}`;
 
 type ArchiveSection = {
   title: string;
@@ -45,7 +45,7 @@ type ArchiveModule = {
   order: number;
   code: string;
   clearance: string;
-  kind: "directive" | "narrative" | "appendix";
+  kind: "record" | "narrative";
   volume: number | null;
   chapter: number | null;
   title: string;
@@ -71,6 +71,7 @@ type SecureArchive = {
     classification: string;
     fileCount: number;
     totalFileCount: number;
+    recordCount?: number;
     narrativeCount: number;
     fullNarrativeCount?: number;
     volumeCounts: Record<string, number>;
@@ -112,24 +113,33 @@ type SecureEnvelope = {
 const neutralTitle = "SFI — закрытый архив объекта №12";
 
 function makePreviewArchive(): SecureArchive {
+  const chapterCounts = [25, 30, 35, 30, 35, 25, 25, 25, 20];
   const volumeCounts: Record<string, number> = {};
-  const modules = Array.from({ length: 350 }, (_, index): ArchiveModule => {
+  const modules = Array.from({ length: 500 }, (_, index): ArchiveModule => {
     const order = index + 1;
-    const kind = order <= 80 ? "directive" : order <= 330 ? "narrative" : "appendix";
-    const storyIndex = order - 80;
-    const volume = kind === "narrative" ? Math.min(9, Math.floor((storyIndex - 1) / 28) + 1) : null;
-    const chapter = kind === "narrative" ? storyIndex - ((volume ?? 1) - 1) * 28 : null;
+    const kind = order <= 250 ? "record" : "narrative";
+    const storyIndex = order - 250;
+    let volume: number | null = null;
+    let chapter: number | null = null;
+    if (kind === "narrative") {
+      let consumed = 0;
+      for (let volumeIndex = 0; volumeIndex < chapterCounts.length; volumeIndex += 1) {
+        const count = chapterCounts[volumeIndex];
+        if (storyIndex <= consumed + count) {
+          volume = volumeIndex + 1;
+          chapter = storyIndex - consumed;
+          break;
+        }
+        consumed += count;
+      }
+    }
     if (volume) volumeCounts[String(volume)] = (volumeCounts[String(volume)] ?? 0) + 1;
     const code = volume
       ? `SFI-V${String(volume).padStart(2, "0")}-${String(chapter).padStart(3, "0")}`
-      : kind === "directive"
-        ? `SFI-BASE-${String(order).padStart(3, "0")}`
-        : `SFI-APP-${String(order - 330).padStart(2, "0")}`;
+      : `SFI-REC-${String(order).padStart(3, "0")}`;
     const title = kind === "narrative"
       ? `Архивная глава ${String(storyIndex).padStart(3, "0")}`
-      : kind === "directive"
-        ? `Протокол системы ${String(order).padStart(3, "0")}`
-        : `Системное приложение ${String(order - 330).padStart(2, "0")}`;
+      : `Архивное досье ${String(order).padStart(3, "0")}`;
     const summary = "Безопасный тестовый материал для визуальной проверки закрытого интерфейса. В защищённой версии эта запись заменяется расшифрованным содержимым контейнера.";
     return {
       order,
@@ -178,8 +188,9 @@ function makePreviewArchive(): SecureArchive {
       subtitle: "OBJECT ██ // SUBJECT ███████",
       description: "Безопасный макет закрытого архива для визуальной проверки интерфейса.",
       classification: "ACCESS LEVEL Ω",
-      fileCount: 350,
-      totalFileCount: 350,
+      fileCount: 500,
+      totalFileCount: 500,
+      recordCount: 250,
       narrativeCount: 250,
       fullNarrativeCount: 1,
       volumeCounts,
@@ -462,11 +473,8 @@ function Sidebar({
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
 
-  const directiveCount = archive.modules.filter(
-    (module) => module.kind === "directive",
-  ).length;
-  const appendixCount = archive.modules.filter(
-    (module) => module.kind === "appendix",
+  const recordCount = archive.modules.filter(
+    (module) => module.kind === "record",
   ).length;
   const [brandPrefix = "SFI", brandName = "SECURE ARCHIVE"] = archive.archive.title
     .split("//")
@@ -503,7 +511,7 @@ function Sidebar({
           ref={searchRef}
           value={query}
           onInput={(event) => setQuery(event.currentTarget.value)}
-          placeholder="Поиск по 350 файлам"
+          placeholder={`Поиск по ${archive.modules.length} файлам`}
         />
         <kbd>/</kbd>
       </label>
@@ -517,10 +525,10 @@ function Sidebar({
           onClick={() => setScope("all")}
         />
         <ScopeButton
-          active={scope === "directive"}
-          count={directiveCount}
+          active={scope === "record"}
+          count={recordCount}
           label="Досье и протоколы"
-          onClick={() => setScope("directive")}
+          onClick={() => setScope("record")}
         />
 
         <p>ТОМА ИСТОРИИ</p>
@@ -537,14 +545,6 @@ function Sidebar({
             />
           );
         })}
-
-        <p>СИСТЕМА</p>
-        <ScopeButton
-          active={scope === "appendix"}
-          count={appendixCount}
-          label="Приложения"
-          onClick={() => setScope("appendix")}
-        />
       </nav>
 
       <div className="file-list" role="list" aria-label="Файлы выбранного раздела">
@@ -586,6 +586,9 @@ function Overview({
   const [chronicleLead, ...chronicleRest] = chronicleTitle.split(/\s+/);
   const fullNarrativeCount = archive.archive.fullNarrativeCount ?? archive.modules.filter(
     (module) => module.storyStatus === "full" && module.story?.length,
+  ).length;
+  const recordCount = archive.archive.recordCount ?? archive.modules.filter(
+    (module) => module.kind === "record",
   ).length;
 
   return (
@@ -637,8 +640,8 @@ function Overview({
 
       <section className="stat-strip" aria-label="Сводка архива">
         <div><b>{archive.archive.fileCount}</b><span>ФАЙЛОВ</span></div>
-        <div><b>{archive.archive.narrativeCount}</b><span>ГЛАВ</span></div>
-        <div><b>{fullNarrativeCount}</b><span>ПОЛНАЯ ПРОЗА</span></div>
+        <div><b>{fullNarrativeCount}</b><span>ПОЛНЫХ ГЛАВ</span></div>
+        <div><b>{recordCount}</b><span>ДОСЬЕ</span></div>
         <div><b>09</b><span>ТОМОВ</span></div>
         <div><b>Ω</b><span>ДОПУСК</span></div>
       </section>
@@ -679,7 +682,7 @@ function Overview({
             <span>NARRATIVE INDEX</span>
             <h2>ДЕВЯТЬ ТОМОВ ХРОНИКИ</h2>
           </div>
-          <span className="section-rule">250 ARCHIVE CHAPTERS</span>
+          <span className="section-rule">250 FULL CHAPTERS</span>
         </div>
         <div className="volume-grid">
           {Object.entries(archive.archive.volumeNames).map(([volume, name]) => {
@@ -729,12 +732,14 @@ function FileView({
   next,
   openModule,
   volumeNames,
+  totalFiles,
 }: {
   module: ArchiveModule;
   previous?: ArchiveModule;
   next?: ArchiveModule;
   openModule: (code: string) => void;
   volumeNames: Record<string, string>;
+  totalFiles: number;
 }) {
   const narrative = module.kind === "narrative";
   const hasStory = narrative && module.storyStatus === "full" && Boolean(module.story?.length);
@@ -749,10 +754,10 @@ function FileView({
         <div className="file-meta-row">
           <span>{module.code}</span>
           <span>ACCESS {module.clearance}</span>
-          <span>FILE {String(module.order).padStart(3, "0")} / 350</span>
+          <span>FILE {String(module.order).padStart(3, "0")} / {totalFiles}</span>
         </div>
         <p className="file-kicker">
-          {module.volume ? `ТОМ ${String(module.volume).padStart(2, "0")} · ${volumeNames[String(module.volume)]}` : module.kind === "appendix" ? "SYSTEM APPENDIX" : "ARCHIVE DIRECTIVE"}
+          {module.volume ? `ТОМ ${String(module.volume).padStart(2, "0")} · ${volumeNames[String(module.volume)]}` : "ARCHIVE RECORD"}
         </p>
         <h1>{module.title}</h1>
         <p className="file-route">{module.route}</p>
@@ -772,7 +777,7 @@ function FileView({
           ) : null}
 
           <section className="lead-section">
-            <span>{hasStory ? "РАСШИРЕННАЯ ГЛАВА" : narrative ? "АРХИВНАЯ ГЛАВА" : "ОСНОВНАЯ ДИРЕКТИВА"}</span>
+            <span>{hasStory ? "РАСШИРЕННАЯ ГЛАВА" : narrative ? "АРХИВНАЯ ГЛАВА" : "АРХИВНОЕ ДОСЬЕ"}</span>
             <p>{module.summary}</p>
           </section>
 
@@ -1053,6 +1058,7 @@ function ArchiveShell({
               next={nextModule}
               openModule={openModule}
               volumeNames={archive.archive.volumeNames}
+              totalFiles={archive.archive.totalFileCount}
             />
           ) : (
             <Overview archive={archive} openModule={openModule} />
