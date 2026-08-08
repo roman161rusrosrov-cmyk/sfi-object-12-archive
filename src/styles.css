@@ -1761,11 +1761,11 @@ a:focus-visible {
   letter-spacing: 0.1em;
 }
 
-.record-section {
+.chapter-section {
   margin-top: 48px;
 }
 
-.record-heading {
+.chapter-heading {
   display: flex;
   align-items: baseline;
   gap: 13px;
@@ -1773,13 +1773,13 @@ a:focus-visible {
   border-bottom: 1px solid var(--line-soft);
 }
 
-.record-heading span {
+.chapter-heading span {
   color: var(--violet-bright);
   font-family: Consolas, monospace;
   font-size: 8px;
 }
 
-.record-heading h2 {
+.chapter-heading h2 {
   margin: 0;
   font-family: "Arial Narrow", Arial, sans-serif;
   font-size: 22px;
@@ -1787,11 +1787,11 @@ a:focus-visible {
   text-transform: uppercase;
 }
 
-.record-items {
+.chapter-items {
   margin-top: 16px;
 }
 
-.record-item {
+.chapter-item {
   display: grid;
   grid-template-columns: 34px 1fr;
   gap: 10px;
@@ -1799,14 +1799,14 @@ a:focus-visible {
   border-bottom: 1px solid rgba(255, 255, 255, 0.045);
 }
 
-.record-item > span {
+.chapter-item > span {
   padding-top: 3px;
   color: #4f4f5b;
   font-family: Consolas, monospace;
   font-size: 8px;
 }
 
-.record-item p {
+.chapter-item p {
   margin: 0;
   color: #a9a9b4;
   font-size: 14px;
@@ -2391,7 +2391,7 @@ a:focus-visible {
     font-size: 18px;
   }
 
-  .record-item {
+  .chapter-item {
     grid-template-columns: 25px 1fr;
   }
 
@@ -2424,7 +2424,7 @@ a:focus-visible {
   .story-prose p { font-size: 17px; line-height: 1.78; }
   .story-scene { margin-top: 54px; }
   .story-document h3,
-  .record-heading h2 { overflow-wrap: anywhere; }
+  .chapter-heading h2 { overflow-wrap: anywhere; }
 
   .prev-next {
     grid-template-columns: 1fr;
@@ -2571,8 +2571,8 @@ a:focus-visible {
   }
 
   .file-hero h1,
-  .record-heading h2,
-  .record-item p,
+  .chapter-heading h2,
+  .chapter-item p,
   .lead-section p {
     color: #111;
   }
